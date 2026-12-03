@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniPersona AI | University Student Personality & Career Discovery</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        canva: {
+                            purple: '#7D2AE8',
+                            cyan: '#00C4CC',
+                            pink: '#FF4E8D',
+                            dark: '#0E1318',
+                            light: '#F8F9FA',
+                            surface: '#FFFFFF'
+                        }
+                    },
+                    backgroundImage: {
+                        'canva-gradient': 'linear-gradient(135deg, #00C4CC 0%, #7D2AE8 50%, #FF4E8D 100%)',
+                        'canva-subtle': 'linear-gradient(135deg, rgba(0, 196, 204, 0.08) 0%, rgba(125, 42, 232, 0.08) 50%, rgba(255, 78, 141, 0.08) 100%)',
+                        'canva-card': 'linear-gradient(145deg, #ffffff 0%, #f4f1ff 100%)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom radio button styling & smooth animations */
+        body {
+            background-color: #F4F5F7;
+            color: #0E1318;
+            scroll-behavior: smooth;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #00C4CC 0%, #7D2AE8 60%, #FF4E8D 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .likert-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .likert-btn:hover {
+            transform: translateY(-2px);
+        }
+        input[type="radio"]:checked + .likert-circle {
+            transform: scale(1.12);
+            box-shadow: 0 0 0 4px rgba(125, 42, 232, 0.2);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-200/80 no-print">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="resetToTop()">
+                <div class="w-9 h-9 rounded-xl bg-canva-gradient flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <span class="font-display font-bold text-xl tracking-tight text-gray-900">
+                    UniPersona <span class="gradient-text">AI</span>
+                </span>
+            </div>
+
+            <!-- Live Progress Indicator (Visible on Quiz View) -->
+            <div id="nav-progress-container" class="flex items-center space-x-3 sm:space-x-4">
+                <span id="progress-text" class="text-xs sm:text-sm font-semibold text-gray-600">0 / 20 Answered</span>
+                <div class="w-24 sm:w-40 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-canva-gradient rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Toast / Message Box (Replaces alert) -->
+    <div id="toast-box" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-sm w-full px-4">
+        <div class="bg-gray-900 text-white px-4 py-3.5 rounded-2xl shadow-xl border border-gray-700 flex items-center space-x-3">
+            <div class="p-1.5 bg-pink-500/20 text-pink-400 rounded-lg shrink-0">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            </div>
+            <p id="toast-message" class="text-sm font-medium leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- ==================== VIEW 1: ASSESSMENT FORM ==================== -->
+        <section id="quiz-view" class="animate-fade-in">
+            
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-white p-6 sm:p-10 shadow-sm border border-purple-100 mb-8">
+                <div class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-canva-gradient opacity-10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-purple-50 border border-purple-200/60 text-purple-700 text-xs font-semibold mb-4">
+                        <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                        <span>Big Five (OCEAN) × MBTI Campus Edition</span>
+                    </div>
+                    <h1 class="font-display text-2xl sm:text-4xl font-extrabold text-gray-900 tracking-tight mb-3">
+                        Discover Your Academic &amp; Career <span class="gradient-text">Superpowers</span>
+                    </h1>
+                    <p class="text-gray-600 text-sm sm:text-base max-w-2xl leading-relaxed mb-6">
+                        Tailored specifically for university life—from late-night library study sessions to group project dynamics. Answer all 20 prompts honestly on this single page to generate your AI-powered student profile.
+                    </p>
+
+                    <!-- Optional Student Name & Demo Fill -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-gray-100">
+                        <div class="flex-grow max-w-xs">
+                            <label for="student-name" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Your Name (Optional)</label>
+                            <input type="text" id="student-name" placeholder="e.g., Alex Kim" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition">
+                        </div>
+                        <button type="button" onclick="autoFillDemo()" class="self-start sm:self-end inline-flex items-center space-x-1.5 text-xs font-semibold text-purple-600 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            <span>Quick-Fill Sample Responses</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <form id="personality-form" class="space-y-5">
+                <div id="questions-list" class="space-y-5">
+                    <!-- Questions injected dynamically via JavaScript -->
+                </div>
+
+                <!-- Submit Action Card -->
+                <div class="mt-10 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-purple-100 text-center">
+                    <h3 class="font-display text-xl font-bold text-gray-900 mb-2">Ready to unlock your student blueprint?</h3>
+                    <p class="text-sm text-gray-500 mb-6">We’ll synthesize your Big Five trait spectrum and MBTI cognitive style into actionable study &amp; career advice.</p>
+                    
+                    <button type="button" onclick="submitAssessment()" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 px-8 py-4 rounded-2xl bg-canva-gradient text-white font-display font-bold text-base shadow-lg shadow-purple-500/25 hover:shadow-xl hover:shadow-purple-500/35 transform hover:-translate-y-0.5 transition-all cursor-pointer">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>Save &amp; Analyze My Personality</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ==================== VIEW 2: ANALYSIS RESULTS PAGE ==================== -->
+        <section id="results-view" class="hidden animate-fade-in space-y-8">
+            
+            <!-- Top Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+                <button onclick="retakeTest()" class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition shadow-sm cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Retake Assessment</span>
+                </button>
+                <div class="flex items-center space-x-2.5">
+                    <button onclick="copySummary()" class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white border border-purple-200 text-purple-700 text-sm font-semibold hover:bg-purple-50 transition shadow-sm cursor-pointer">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Copy Result</span>
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition shadow-sm cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Save PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hero Archetype Card -->
+            <div class="relative overflow-hidden rounded-3xl bg-white shadow-md border border-purple-100">
+                <div class="h-3 bg-canva-gradient w-full"></div>
+                <div class="p-6 sm:p-10">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-3">
+                                <span id="res-mbti-badge" class="px-3.5 py-1 rounded-full bg-canva-gradient text-white font-display font-bold text-sm tracking-wider shadow-sm">
+                                    ENFP
+                                </span>
+                                <span id="res-student-tag" class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-semibold border border-purple-100">
+                                    University Student Profile
+                                </span>
+                            </div>
+                            <h1 id="res-archetype-title" class="font-display text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">
+                                The Visionary Catalyst
+                            </h1>
+                            <p id="res-archetype-tagline" class="text-base sm:text-lg font-medium text-purple-600 mb-4">
+                                Creative Connector • Big-Picture Innovator • Campus Changemaker
+                            </p>
+                            <p id="res-archetype-desc" class="text-gray-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+                                <!-- Populated dynamically -->
+                            </p>
+                        </div>
+
+                        <!-- Visual Icon Badge -->
+                        <div class="shrink-0 self-start md:self-center">
+                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-canva-subtle border border-purple-200/60 flex flex-col items-center justify-center text-purple-600 shadow-inner">
+                                <i id="res-archetype-icon" data-lucide="compass" class="w-11 h-11 mb-1 text-purple-600"></i>
+                                <span id="res-mbti-sub" class="font-display font-extrabold text-sm tracking-widest gradient-text">ENFP</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Big Five (OCEAN) Trait Spectrum Breakdown -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="font-display text-xl font-bold text-gray-900 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-purple-600"></i>
+                            <span>Big Five (OCEAN) Trait Breakdown</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Your psychological baseline across the 5 core dimensions of personality.</p>
+                    </div>
+                </div>
+
+                <div id="ocean-bars-container" class="space-y-5">
+                    <!-- Dynamic OCEAN progress bars -->
+                </div>
+            </div>
+
+            <!-- Strengths & Blind Spots Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Strengths -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-teal-100">
+                    <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-4">
+                        <i data-lucide="zap" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-display text-lg font-bold text-gray-900 mb-3">Campus Superpowers &amp; Strengths</h3>
+                    <ul id="res-strengths" class="space-y-3 text-sm text-gray-600">
+                        <!-- Dynamic items -->
+                    </ul>
+                </div>
+
+                <!-- Weaknesses / Growth Areas -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-pink-100">
+                    <div class="w-11 h-11 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center mb-4">
+                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-display text-lg font-bold text-gray-900 mb-3">Academic Blind Spots &amp; Growth Tips</h3>
+                    <ul id="res-weaknesses" class="space-y-3 text-sm text-gray-600">
+                        <!-- Dynamic items -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Preferred Learning & Study Style -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-purple-100">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h3 class="font-display text-xl font-bold text-gray-900 flex items-center gap-2">
+                            <i data-lucide="book-open-check" class="w-5 h-5 text-canva-cyan"></i>
+                            <span>Optimal University Learning &amp; Study Blueprint</span>
+                        </h3>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Tailored study tactics based on your cognitive wiring and conscientiousness level.</p>
+                    </div>
+                    <span id="res-study-badge" class="self-start sm:self-center px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-bold">
+                        Conceptual &amp; Collaborative Learner
+                    </span>
+                </div>
+
+                <div id="res-learning-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Dynamic Learning Cards -->
+                </div>
+            </div>
+
+            <!-- Recommended Career Paths & Majors -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+                <h3 class="font-display text-xl font-bold text-gray-900 flex items-center gap-2 mb-2">
+                    <i data-lucide="briefcase" class="w-5 h-5 text-pink-500"></i>
+                    <span>High-Alignment Career Paths &amp; Internships</span>
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-500 mb-6">Roles and industries where your natural temperament thrives post-graduation.</p>
+
+                <div id="res-careers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Dynamic Career Cards -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200/80 py-6 mt-12 no-print">
+        <div class="max-w-4xl mx-auto px-4 text-center text-xs text-gray-500">
+            <p class="font-medium text-gray-700 mb-1">UniPersona AI — Student Self-Discovery &amp; Career Exploration Tool</p>
+            <p>Synthesizes Five-Factor Model (OCEAN) psychometrics with Jungian/MBTI cognitive preferences for educational reflection.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        /**
+         * 20 University-Tailored Questions
+         * Combines Big Five (O, C, E, A, N) & MBTI Dimensions (EI, SN, TF, JP)
+         * scoreDirection: 1 means Strongly Agree increases the trait; -1 means reverse-scored.
+         */
+        const questions = [
+            // --- OPENNESS TO EXPERIENCE (O) & INTUITION vs SENSING (SN) ---
+            {
+                id: 1,
+                category: "Curiosity & Learning",
+                text: "When choosing university electives, I am drawn to abstract, theoretical, or unconventional courses rather than strictly practical, step-by-step skill classes.",
+                ocean: "O", mbti: "N", dir: 1
+            },
+            {
+                id: 2,
+                category: "Problem Solving",
+                text: "During a tough exam or lab project, I prefer relying on proven formulas and concrete facts rather than brainstorming experimental approaches.",
+                ocean: "O", mbti: "S", dir: -1 // Reverse for O, direct for S
+            },
+            {
+                id: 3,
+                category: "Ideas & Innovation",
+                text: "I often connect concepts from completely different lectures (e.g., philosophy and computer science) to generate original project ideas.",
+                ocean: "O", mbti: "N", dir: 1
+            },
+            {
+                id: 4,
+                category: "Creative Exploration",
+                text: "I enjoy exploring diverse campus clubs, art exhibitions, or unfamiliar philosophies just to see how other people view the world.",
+                ocean: "O", mbti: "N", dir: 1
+            },
+
+            // --- CONSCIENTIOUSNESS (C) & JUDGING vs PERCEIVING (JP) ---
+            {
+                id: 5,
+                category: "Academic Habits",
+                text: "At the start of every semester, I map out assignment deadlines in a planner or digital calendar and stick closely to my schedule.",
+                ocean: "C", mbti: "J", dir: 1
+            },
+            {
+                id: 6,
+                category: "Deadline Dynamics",
+                text: "I often do my best creative writing or coding under last-minute deadline pressure, keeping my schedule flexible until crunch time.",
+                ocean: "C", mbti: "P", dir: -1 // Reverse for C, direct for P
+            },
+            {
+                id: 7,
+                category: "Study Organization",
+                text: "My lecture notes, digital folders, and desk space are systematically organized before I begin studying for midterms.",
+                ocean: "C", mbti: "J", dir: 1
+            },
+            {
+                id: 8,
+                category: "Goal Execution",
+                text: "Once I commit to a long-term goal—like an honors thesis or internship application—I steadily chip away at it every week without needing reminders.",
+                ocean: "C", mbti: "J", dir: 1
+            },
+
+            // --- EXTRAVERSION (E) & EXTRAVERSION vs INTROVERSION (EI) ---
+            {
+                id: 9,
+                category: "Campus Energy",
+                text: "After a long week of classes, attending a lively campus event, study group, or social gathering recharges my energy.",
+                ocean: "E", mbti: "E", dir: 1
+            },
+            {
+                id: 10,
+                category: "Seminar Participation",
+                text: "In large lectures or seminars, I prefer processing my thoughts quietly on my own rather than speaking up spontaneously in front of the class.",
+                ocean: "E", mbti: "I", dir: -1 // Reverse for E, direct for I
+            },
+            {
+                id: 11,
+                category: "Group Leadership",
+                text: "When a group project stalls, I naturally step forward to break the ice, delegate tasks, and get everyone talking.",
+                ocean: "E", mbti: "E", dir: 1
+            },
+            {
+                id: 12,
+                category: "Networking",
+                text: "I enjoy striking up conversations with professors after class or meeting new peers at career fairs.",
+                ocean: "E", mbti: "E", dir: 1
+            },
+
+            // --- AGREEABLENESS (A) & FEELING vs THINKING (TF) ---
+            {
+                id: 13,
+                category: "Teamwork & Empathy",
+                text: "In group assignments, maintaining team harmony and making sure every member feels heard is just as important as getting an A.",
+                ocean: "A", mbti: "F", dir: 1
+            },
+            {
+                id: 14,
+                category: "Decision Making",
+                text: "When giving peer feedback on an essay or project, I prioritize objective logic and blunt honesty over softening my critique to spare feelings.",
+                ocean: "A", mbti: "T", dir: -1 // Reverse for A, direct for T
+            },
+            {
+                id: 15,
+                category: "Peer Support",
+                text: "Friends on campus frequently come to me when they need emotional support, encouragement, or help resolving a roommate conflict.",
+                ocean: "A", mbti: "F", dir: 1
+            },
+            {
+                id: 16,
+                category: "Career Values",
+                text: "When evaluating future internships, making a positive social or human impact matters more to me than maximizing prestige or starting salary.",
+                ocean: "A", mbti: "F", dir: 1
+            },
+
+            // --- NEUROTICISM / EMOTIONAL SENSITIVITY (N) ---
+            {
+                id: 17,
+                category: "Exam Stress",
+                text: "During finals week, I frequently feel overwhelmed by worry about my GPA and future career prospects.",
+                ocean: "N", mbti: null, dir: 1
+            },
+            {
+                id: 18,
+                category: "Composure Under Pressure",
+                text: "Even if I receive an unexpectedly low grade on a midterm, I stay calm, analyze what went wrong, and bounce back quickly.",
+                ocean: "N", mbti: null, dir: -1
+            },
+            {
+                id: 19,
+                category: "Self-Reflection",
+                text: "I tend to replay awkward social interactions or presentation mistakes in my head long after class has ended.",
+                ocean: "N", mbti: null, dir: 1
+            },
+            {
+                id: 20,
+                category: "Academic Uncertainty",
+                text: "When assignment rubrics are vague or open-ended, I experience noticeable anxiety until I know exact expectations.",
+                ocean: "N", mbti: null, dir: 1
+            }
+        ];
+
+        const likertOptions = [
+            { value: 1, label: "Strongly Disagree", short: "Strongly Disagree", color: "border-pink-400 text-pink-600 peer-checked:bg-pink-500 peer-checked:border-pink-500 peer-checked:text-white", size: "w-10 h-10 sm:w-11 sm:h-11" },
+            { value: 2, label: "Disagree", short: "Disagree", color: "border-pink-300 text-pink-500 peer-checked:bg-pink-400 peer-checked:border-pink-400 peer-checked:text-white", size: "w-9 h-9 sm:w-10 sm:h-10" },
+            { value: 3, label: "Neutral", short: "Neutral", color: "border-gray-300 text-gray-500 peer-checked:bg-gray-600 peer-checked:border-gray-600 peer-checked:text-white", size: "w-8 h-8 sm:w-9 sm:h-9" },
+            { value: 4, label: "Agree", short: "Agree", color: "border-purple-300 text-purple-600 peer-checked:bg-purple-500 peer-checked:border-purple-500 peer-checked:text-white", size: "w-9 h-9 sm:w-10 sm:h-10" },
+            { value: 5, label: "Strongly Agree", short: "Strongly Agree", color: "border-cyan-400 text-cyan-600 peer-checked:bg-canva-gradient peer-checked:border-purple-600 peer-checked:text-white", size: "w-10 h-10 sm:w-11 sm:h-11" }
+        ];
+
+        // Rich MBTI + Big Five Archetype Database
+        const archetypeProfiles = {
+            "INTJ": {
+                title: "The Strategic Architect",
+                tagline: "Systems Thinker • Independent Scholar • Future Strategist",
+                icon: "cpu",
+                desc: "You approach university like a master strategist. Driven by intellectual curiosity and long-term vision, you excel at deconstructing complex theories, spotting inefficiencies in systems, and executing ambitious independent research.",
+                careers: [
+                    { role: "AI / Machine Learning Engineer", field: "Tech & Data Science", desc: "Design intelligent algorithms and scalable predictive systems." },
+                    { role: "Management & Strategy Consultant", field: "Business & Strategy", desc: "Solve high-level organizational puzzles for global enterprises." },
+                    { role: "Quantitative Research Analyst", field: "Finance & Economics", desc: "Build mathematical models to forecast market behavior." },
+                    { role: "Systems Architect / Product Lead", field: "Software Engineering", desc: "Blueprint end-to-end technical product ecosystems." }
+                ]
+            },
+            "INTP": {
+                title: "The Theoretical Innovator",
+                tagline: "Analytical Explorer • First-Principles Thinker • Idea Lab",
+                icon: "atom",
+                desc: "You thrive on pure intellectual discovery. Rather than memorizing facts for a test, you want to understand the underlying mechanics of how the universe works—making you a standout in research labs, coding hackathons, and philosophical debates.",
+                careers: [
+                    { role: "Data Scientist / Research Scientist", field: "R&D & Academia", desc: "Uncover hidden patterns and pioneer novel methodologies." },
+                    { role: "Software / Backend Systems Developer", field: "Computer Science", desc: "Architect elegant codebases and solve complex logic problems." },
+                    { role: "Economist / Policy Researcher", field: "Think Tanks & Public Policy", desc: "Analyze systemic data to design smarter economic frameworks." },
+                    { role: "UX Researcher & Information Architect", field: "Design & Tech", desc: "Structure intuitive digital ecosystems based on user cognition." }
+                ]
+            },
+            "ENTJ": {
+                title: "The Executive Trailblazer",
+                tagline: "Decisive Leader • Campus Organizer • High-Impact Builder",
+                icon: "crown",
+                desc: "Natural-born leadership meets relentless execution. Whether running a student venture club or spearheading a capstone project, you rally peers around bold objectives and turn abstract visions into measurable results.",
+                careers: [
+                    { role: "Product Manager", field: "Tech & Startups", desc: "Lead cross-functional engineering and design teams from 0 to 1." },
+                    { role: "Investment Banking / Venture Capital Analyst", field: "Finance & Startups", desc: "Evaluate high-growth companies and orchestrate strategic deals." },
+                    { role: "Corporate / Startup Founder", field: "Entrepreneurship", desc: "Scale innovative ventures and build high-performing teams." },
+                    { role: "Operations & Strategy Director", field: "Enterprise Leadership", desc: "Optimize business units and drive organizational growth." }
+                ]
+            },
+            "ENTP": {
+                title: "The Visionary Disruptor",
+                tagline: "Agile Debater • Creative Polymath • Hackathon Maverick",
+                icon: "lightbulb",
+                desc: "Quick-witted, curious, and allergic to routine, you shine when brainstorming unconventional solutions. You love challenging assumptions in seminars and thrive in fast-paced, interdisciplinary environments.",
+                careers: [
+                    { role: "Startup Founder / Innovation Lead", field: "Entrepreneurship", desc: "Spot market gaps and rapidly prototype disruptive ideas." },
+                    { role: "Growth & Brand Strategist", field: "Marketing & Media", desc: "Craft viral campaigns and unconventional market positioning." },
+                    { role: "Intellectual Property / Corporate Attorney", field: "Law & Policy", desc: "Navigate high-stakes debates and emerging tech regulations." },
+                    { role: "Solutions Architect", field: "Enterprise Tech", desc: "Bridge technical capabilities with creative client solutions." }
+                ]
+            },
+            "INFJ": {
+                title: "The Insightful Advocate",
+                tagline: "Purpose-Driven Scholar • Deep Empathetic Thinker • Changemaker",
+                icon: "compass",
+                desc: "You blend deep human empathy with structured, big-picture insight. On campus, you seek coursework and communities that align with your core values, excelling at synthesizing human psychology with meaningful action.",
+                careers: [
+                    { role: "UX Designer / Human-Centered Researcher", field: "Design & Tech", desc: "Craft empathetic digital products tailored to human needs." },
+                    { role: "Clinical / Organizational Psychologist", field: "Health & Behavior", desc: "Help individuals and workplaces thrive mentally and emotionally." },
+                    { role: "Sustainability & ESG Strategy Analyst", field: "Social Impact & Corporate", desc: "Guide organizations toward ethical and environmental goals." },
+                    { role: "Editorial Director / Documentary Producer", field: "Media & Storytelling", desc: "Tell transformative stories that shift cultural perspectives." }
+                ]
+            },
+            "INFP": {
+                title: "The Idealistic Creator",
+                tagline: "Authentic Storyteller • Empathetic Visionary • Creative Soul",
+                icon: "feather",
+                desc: "Guided by rich imagination and personal authenticity, you bring depth and originality to everything you create. You flourish in majors that allow self-expression, human connection, and creative autonomy.",
+                careers: [
+                    { role: "Creative Director / Brand Designer", field: "Design & Arts", desc: "Translate emotional narratives into compelling visual identities." },
+                    { role: "Content Strategist / Author / Screenwriter", field: "Media & Publishing", desc: "Craft resonant narratives across digital and print platforms." },
+                    { role: "Counselor / Student Affairs Specialist", field: "Education & Wellness", desc: "Mentor and support diverse communities through key transitions." },
+                    { role: "Nonprofit Program Designer", field: "Social Impact", desc: "Build grassroots initiatives that uplift underserved groups." }
+                ]
+            },
+            "ENFJ": {
+                title: "The Inspiring Mentor",
+                tagline: "Charismatic Connector • Empathetic Leader • Community Builder",
+                icon: "heart-handshake",
+                desc: "You have an extraordinary gift for bringing out the best in fellow students. Whether leading orientation groups or mediating project teams, you unite people with warmth, clarity, and infectious enthusiasm.",
+                careers: [
+                    { role: "People & Talent Development Lead", field: "HR & Organizational Culture", desc: "Design leadership programs and thriving workplace cultures." },
+                    { role: "Public Relations & Communications Director", field: "Media & Corporate", desc: "Shape public narratives and build authentic brand trust." },
+                    { role: "University Educator / EdTech Strategist", field: "Education", desc: "Inspire learners and modernize curriculum experiences." },
+                    { role: "Healthcare / Community Program Manager", field: "Public Health & Nonprofits", desc: "Lead multidisciplinary teams to improve community well-being." }
+                ]
+            },
+            "ENFP": {
+                title: "The Enthusiastic Catalyst",
+                tagline: "Creative Connector • Big-Picture Innovator • Campus Spark",
+                icon: "sparkles",
+                desc: "Bursting with curiosity and people-centered energy, you turn every class discussion into an exciting exploration of possibilities. You thrive when combining creativity, social impact, and collaborative brainstorming.",
+                careers: [
+                    { role: "Creative Producer / Multimedia Storyteller", field: "Entertainment & Digital Media", desc: "Launch engaging shows, podcasts, and interactive experiences." },
+                    { role: "Product Marketing Manager", field: "Tech & Consumer Brands", desc: "Champion user stories and launch products that delight audiences." },
+                    { role: "Social Entrepreneur / Community Lead", field: "Startups & Impact", desc: "Build vibrant ecosystems around purpose-driven missions." },
+                    { role: "Industrial / Experience Designer", field: "Design Innovation", desc: "Reimagine everyday products and spaces for human joy." }
+                ]
+            },
+            "ISTJ": {
+                title: "The Dependable Scholar",
+                tagline: "Methodical Planner • Detail Master • Pillar of Reliability",
+                icon: "check-circle-2",
+                desc: "Disciplined, thorough, and grounded in facts, you are the student every group project hopes to recruit. You master complex syllabi through steady preparation, precision, and rock-solid follow-through.",
+                careers: [
+                    { role: "Financial Auditor / Certified Public Accountant", field: "Finance & Accounting", desc: "Ensure fiscal integrity and precision for major organizations." },
+                    { role: "Data & Operations Analyst", field: "Supply Chain & Tech", desc: "Optimize workflows and maintain high-reliability data pipelines." },
+                    { role: "Cybersecurity & Compliance Specialist", field: "Information Security", desc: "Protect critical infrastructure through rigorous risk protocols." },
+                    { role: "Civil / Mechanical Systems Engineer", field: "Engineering", desc: "Deliver safe, dependable infrastructure and technical designs." }
+                ]
+            },
+            "ISFJ": {
+                title: "The Dedicated Nurturer",
+                tagline: "Thoughtful Supporter • Conscientious Steward • Practical Helper",
+                icon: "shield-check",
+                desc: "Warm, observant, and quietly diligent, you combine practical attention to detail with genuine care for others. You excel in structured academic settings where your work directly supports people's well-being.",
+                careers: [
+                    { role: "Healthcare Practitioner / Nursing Specialist", field: "Medicine & Clinical Care", desc: "Deliver attentive, evidence-based care to patients." },
+                    { role: "Academic Advisor / Student Success Coordinator", field: "Higher Education", desc: "Guide students step-by-step toward their graduation goals." },
+                    { role: "Human Resources & Employee Relations Specialist", field: "People Operations", desc: "Foster supportive, fair, and well-organized workplaces." },
+                    { role: "Clinical Research Coordinator", field: "Biotech & Health Sciences", desc: "Manage vital medical trials with precision and patient care." }
+                ]
+            },
+            "ESTJ": {
+                title: "The Campus Organizer",
+                tagline: "Pragmatic Leader • Execution Powerhouse • Structure Builder",
+                icon: "kanban",
+                desc: "Action-oriented and decisive, you excel at turning chaotic group plans into clear milestones. You value fairness, tangible outcomes, and clear standards—making you a standout in business, law, and project management.",
+                careers: [
+                    { role: "Project / Program Manager", field: "Tech & Construction", desc: "Keep complex, multi-team initiatives on time and on budget." },
+                    { role: "Corporate Finance / Commercial Banker", field: "Banking & Finance", desc: "Drive capital allocation and disciplined financial growth." },
+                    { role: "Supply Chain & Logistics Manager", field: "Global Operations", desc: "Orchestrate high-efficiency global distribution networks." },
+                    { role: "Litigation / Regulatory Attorney", field: "Law & Governance", desc: "Advocate with structured arguments and procedural mastery." }
+                ]
+            },
+            "ESFJ": {
+                title: "The Collaborative Host",
+                tagline: "Social Glue • Supportive Organizer • Team Harmonizer",
+                icon: "users",
+                desc: "Attuned to the needs of everyone around you, you make university life more connected and organized. You thrive in cooperative learning environments where teamwork, communication, and tangible service come together.",
+                careers: [
+                    { role: "Event & Brand Experience Manager", field: "Hospitality & Marketing", desc: "Orchestrate memorable conferences, launches, and activations." },
+                    { role: "Account Executive / Client Success Manager", field: "B2B Tech & Agencies", desc: "Build lasting client partnerships and ensure seamless delivery." },
+                    { role: "Public Health / Community Outreach Specialist", field: "Health & Civic Sector", desc: "Connect local communities with vital health resources." },
+                    { role: "Elementary / Secondary Educator", field: "Education", desc: "Create structured, encouraging classrooms where students thrive." }
+                ]
+            },
+            "ISTP": {
+                title: "The Pragmatic Troubleshooter",
+                tagline: "Hands-On Tactician • Calm Problem-Solver • Lab Virtuoso",
+                icon: "wrench",
+                desc: "Cool-headed and analytical, you learn best by taking things apart and seeing how they work in real time. You shine in labs, studios, and crisis moments where practical ingenuity beats endless theory.",
+                careers: [
+                    { role: "Robotics / Mechatronics Engineer", field: "Hardware & Engineering", desc: "Build and troubleshoot physical-digital autonomous systems." },
+                    { role: "Cybersecurity Penetration Tester", field: "InfoSec", desc: "Probe systems in real time to uncover and patch vulnerabilities." },
+                    { role: "Emergency Medicine / Surgical Technologist", field: "Healthcare", desc: "Apply calm technical precision in high-stakes clinical settings." },
+                    { role: "Cloud Infrastructure / DevOps Engineer", field: "Software Operations", desc: "Keep mission-critical cloud systems fast and resilient." }
+                ]
+            },
+            "ISFP": {
+                title: "The Aesthetic Artisan",
+                tagline: "Expressive Creator • Sensory Explorer • Gentle Individualist",
+                icon: "palette",
+                desc: "Observant, creative, and deeply attuned to aesthetics and personal values, you bring quiet artistry to campus. You flourish in hands-on studios, design labs, and fields that blend beauty with human utility.",
+                careers: [
+                    { role: "UI/UX & Visual Product Designer", field: "Digital Design", desc: "Craft intuitive, visually stunning user interfaces." },
+                    { role: "Architectural / Interior Designer", field: "Architecture & Spaces", desc: "Shape physical environments that elevate human mood." },
+                    { role: "Physical / Occupational Therapist", field: "Rehabilitation Health", desc: "Work one-on-one to restore mobility and daily confidence." },
+                    { role: "Multimedia / Fashion / Industrial Designer", field: "Creative Industries", desc: "Bring tactile, original concepts from sketch to reality." }
+                ]
+            },
+            "ESTP": {
+                title: "The Dynamic Doer",
+                tagline: "High-Energy Opportunist • Real-World Negotiator • Bold Mover",
+                icon: "flame",
+                desc: "Energetic, perceptive, and action-first, you learn fastest by jumping straight into real-world challenges. Case competitions, pitch nights, and fast-moving internships bring out your sharpest instincts.",
+                careers: [
+                    { role: "Venture Sales / Enterprise Account Director", field: "Tech & SaaS", desc: "Close high-value partnerships in fast-paced markets." },
+                    { role: "Sports / Entertainment Marketing Manager", field: "Media & Athletics", desc: "Drive live sponsorships, talent deals, and fan engagement." },
+                    { role: "Real Estate Developer / Commercial Broker", field: "Real Estate & Finance", desc: "Spot high-potential properties and negotiate dynamic deals." },
+                    { role: "Emergency Response / Crisis Operations Lead", field: "Operations & Risk", desc: "Make rapid, high-impact decisions under live pressure." }
+                ]
+            },
+            "ESFP": {
+                title: "The Vibrant Performer",
+                tagline: "Spontaneous Energizer • People Magnet • Experiential Learner",
+                icon: "sun",
+                desc: "Enthusiastic, adaptable, and socially magnetic, you bring energy to every seminar and student organization. You excel in interactive, people-facing roles where communication and adaptability shine.",
+                careers: [
+                    { role: "Social Media & Creator Partnerships Lead", field: "Digital Media", desc: "Build vibrant online communities and creator campaigns." },
+                    { role: "Hospitality / Tourism Experience Director", field: "Global Hospitality", desc: "Design unforgettable guest journeys and cultural experiences." },
+                    { role: "Public Relations & Talent Representative", field: "Entertainment & PR", desc: "Represent personalities and manage high-energy campaigns." },
+                    { role: "Corporate Trainer / Workshop Facilitator", field: "Learning & Development", desc: "Deliver engaging, interactive skill-building sessions." }
+                ]
+            }
+        };
+
+        // Initialize UI on Load
+        document.addEventListener("DOMContentLoaded", () => {
+            renderQuestions();
+            lucide.createIcons();
+        });
+
+        // Render all 20 questions cleanly
+        function renderQuestions() {
+            const container = document.getElementById("questions-list");
+            container.innerHTML = questions.map((q, idx) => `
+                <div id="q-card-${q.id}" class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-gray-100 hover:border-purple-200 transition-all">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="inline-flex items-center space-x-2">
+                            <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 font-display font-bold text-xs flex items-center justify-center">
+                                ${idx + 1}
+                            </span>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">${q.category}</span>
+                        </span>
+                        <span id="status-badge-${q.id}" class="hidden text-xs font-semibold text-teal-600 bg-teal-50 px-2.5 py-0.5 rounded-full">
+                            Answered
+                        </span>
+                    </div>
+                    
+                    <p class="text-gray-800 font-medium text-base sm:text-lg leading-snug mb-6">
+                        ${q.text}
+                    </p>
+
+                    <!-- Likert Scale Options -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                        <span class="hidden sm:inline-block text-xs font-semibold text-pink-600 w-28">Strongly Disagree</span>
+                        
+                        <div class="flex items-center justify-between sm:justify-center sm:space-x-5 w-full sm:w-auto px-1">
+                            ${likertOptions.map(opt => `
+                                <label class="flex flex-col items-center cursor-pointer group likert-btn">
+                                    <input type="radio" name="q_${q.id}" value="${opt.value}" class="sr-only peer" onchange="handleAnswerChange(${q.id})">
+                                    <div class="likert-circle ${opt.size} rounded-full border-2 ${opt.color} flex items-center justify-center font-display font-bold text-xs sm:text-sm transition-all">
+                                        ${opt.value}
+                                    </div>
+                                    <span class="sm:hidden text-[10px] text-gray-400 mt-1.5 text-center leading-tight max-w-[54px]">${opt.short}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+
+                        <span class="hidden sm:inline-block text-xs font-semibold text-cyan-600 w-28 text-right">Strongly Agree</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update Progress Bar & Card State when an answer is chosen
+        function handleAnswerChange(qId) {
+            const card = document.getElementById(`q-card-${qId}`);
+            const badge = document.getElementById(`status-badge-${qId}`);
+            
+            card.classList.remove("border-pink-400", "ring-2", "ring-pink-200");
+            card.classList.add("border-purple-200/70");
+            badge.classList.remove("hidden");
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const answeredCount = document.querySelectorAll('input[type="radio"]:checked').length;
+            const total = questions.length;
+            const pct = Math.round((answeredCount / total) * 100);
+
+            document.getElementById("progress-text").textContent = `${answeredCount} / ${total} Answered`;
+            document.getElementById("progress-bar").style.width = `${pct}%`;
+        }
+
+        // Quick-Fill Sample Responses for convenient testing
+        function autoFillDemo() {
+            questions.forEach(q => {
+                // Generate realistic varied responses
+                const randomVal = Math.floor(Math.random() * 5) + 1;
+                const radio = document.querySelector(`input[name="q_${q.id}"][value="${randomVal}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    handleAnswerChange(q.id);
+                }
+            });
+            showToast("Sample responses filled! Click 'Save & Analyze' at the bottom.");
+        }
+
+        // Show custom toast notification (no alert())
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById("toast-box");
+            const text = document.getElementById("toast-message");
+            text.textContent = msg;
+            box.classList.remove("translate-y-24", "opacity-0");
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add("translate-y-24", "opacity-0");
+            }, 3800);
+        }
+
+        // Validate and Calculate Personality Scores
+        function submitAssessment() {
+            const missingIds = [];
+            const answers = {};
+
+            questions.forEach(q => {
+                const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                if (!selected) {
+                    missingIds.push(q.id);
+                } else {
+                    answers[q.id] = parseInt(selected.value, 10);
+                }
+            });
+
+            if (missingIds.length > 0) {
+                const firstMissing = document.getElementById(`q-card-${missingIds[0]}`);
+                firstMissing.classList.add("border-pink-400", "ring-2", "ring-pink-200");
+                firstMissing.scrollIntoView({ behavior: "smooth", block: "center" });
+                showToast(`Please answer all questions (${missingIds.length} remaining). Highlighted question #${missingIds[0]}.`);
+                return;
+            }
+
+            // Compute Big Five (OCEAN) raw sums (each trait has 4 questions, range 4..20)
+            const oceanRaw = { O: 0, C: 0, E: 0, A: 0, N: 0 };
+            questions.forEach(q => {
+                const rawVal = answers[q.id];
+                const adjusted = q.dir === 1 ? rawVal : (6 - rawVal);
+                oceanRaw[q.ocean] += adjusted;
+            });
+
+            // Convert OCEAN to percentages (0 - 100%)
+            const oceanPct = {
+                O: Math.round(((oceanRaw.O - 4) / 16) * 100),
+                C: Math.round(((oceanRaw.C - 4) / 16) * 100),
+                E: Math.round(((oceanRaw.E - 4) / 16) * 100),
+                A: Math.round(((oceanRaw.A - 4) / 16) * 100),
+                N: Math.round(((oceanRaw.N - 4) / 16) * 100)
+            };
+
+            // Derive 4-Letter MBTI Code from aligned dimensions (threshold >= 50%)
+            const mbtiCode = [
+                oceanPct.E >= 50 ? "E" : "I",
+                oceanPct.O >= 50 ? "N" : "S",
+                oceanPct.A >= 50 ? "F" : "T",
+                oceanPct.C >= 50 ? "J" : "P"
+            ].join("");
+
+            renderAnalysisPage(oceanPct, mbtiCode);
+        }
+
+        // Populate and display the Analysis View
+        function renderAnalysisPage(oceanPct, mbtiCode) {
+            const studentName = document.getElementById("student-name").value.trim();
+            const profile = archetypeProfiles[mbtiCode];
+
+            // Header & Archetype Hero
+            document.getElementById("res-mbti-badge").textContent = mbtiCode;
+            document.getElementById("res-mbti-sub").textContent = mbtiCode;
+            document.getElementById("res-student-tag").textContent = studentName 
+                ? `Prepared for ${studentName}` 
+                : "University Student Profile";
+            document.getElementById("res-archetype-title").textContent = profile.title;
+            document.getElementById("res-archetype-tagline").textContent = profile.tagline;
+            document.getElementById("res-archetype-desc").textContent = profile.desc;
+            
+            const iconEl = document.getElementById("res-archetype-icon");
+            iconEl.setAttribute("data-lucide", profile.icon);
+
+            // Render Big Five Bars
+            const oceanMeta = [
+                { key: "O", name: "Openness to Experience", low: "Practical & Grounded", high: "Abstract & Imaginative", gradient: "from-cyan-400 to-purple-600" },
+                { key: "C", name: "Conscientiousness", low: "Flexible & Spontaneous", high: "Structured & Disciplined", gradient: "from-purple-500 to-indigo-600" },
+                { key: "E", name: "Extraversion", low: "Reflective & Independent", high: "Social & Energetic", gradient: "from-pink-500 to-purple-600" },
+                { key: "A", name: "Agreeableness", low: "Analytical & Direct", high: "Empathetic & Cooperative", gradient: "from-teal-400 to-cyan-600" },
+                { key: "N", name: "Emotional Sensitivity", low: "Calm & Resilient", high: "Alert & Self-Reflective", gradient: "from-amber-400 to-pink-500" }
+            ];
+
+            document.getElementById("ocean-bars-container").innerHTML = oceanMeta.map(trait => {
+                const score = oceanPct[trait.key];
+                return `
+                    <div>
+                        <div class="flex items-center justify-between text-sm mb-1.5">
+                            <span class="font-display font-bold text-gray-800">${trait.name}</span>
+                            <span class="font-display font-extrabold text-purple-700">${score}%</span>
+                        </div>
+                        <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r ${trait.gradient} rounded-full transition-all duration-700" style="width: ${Math.max(score, 6)}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] font-medium text-gray-400 mt-1">
+                            <span>${trait.low}</span>
+                            <span>${trait.high}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Dynamically synthesize Strengths & Blind Spots from OCEAN + MBTI
+            const strengths = [];
+            const weaknesses = [];
+
+            if (oceanPct.O >= 50) {
+                strengths.push("Connects interdisciplinary theories effortlessly in seminars and research papers.");
+                weaknesses.push("May lose interest in repetitive memorization or rigid grading rubrics.");
+            } else {
+                strengths.push("Excels at mastering concrete facts, lab protocols, and practical real-world applications.");
+                weaknesses.push("Can feel frustrated by overly abstract, open-ended prompts without clear examples.");
+            }
+
+            if (oceanPct.C >= 50) {
+                strengths.push("Maintains disciplined study schedules and keeps group projects ahead of deadlines.");
+                weaknesses.push("Risk of perfectionism or over-scheduling during peak midterm and finals weeks.");
+            } else {
+                strengths.push("Adapts rapidly when project scopes shift and thrives under agile, fast-paced deadlines.");
+                weaknesses.push("Susceptible to procrastination on long-term readings without self-imposed milestones.");
+            }
+
+            if (oceanPct.E >= 50) {
+                strengths.push("Energizes study groups, leads class discussions, and networks naturally with faculty.");
+                weaknesses.push("Solo library marathons can feel draining without scheduled collaborative check-ins.");
+            } else {
+                strengths.push("Possesses deep focus for independent research, coding, and thoughtful written analysis.");
+                weaknesses.push("May hesitate to speak up in participation-graded seminars or attend large career fairs.");
+            }
+
+            if (oceanPct.A >= 50) {
+                strengths.push("Builds psychological safety in group teams and resolves peer conflicts with empathy.");
+                weaknesses.push("May take on extra group work to avoid letting teammates down or saying 'no'.");
+            } else {
+                strengths.push("Delivers objective, candid feedback and stays focused on logical merit in debates.");
+                weaknesses.push("Direct critique can occasionally come across as overly blunt to sensitive teammates.");
+            }
+
+            if (oceanPct.N >= 55) {
+                weaknesses.push("High academic self-standards can trigger pre-exam anxiety—mindful breaks are essential.");
+            } else {
+                strengths.push("Remains composed under exam pressure and bounces back quickly from constructive critique.");
+            }
+
+            document.getElementById("res-strengths").innerHTML = strengths.slice(0, 4).map(item => `
+                <li class="flex items-start space-x-2.5">
+                    <i data-lucide="check" class="w-4 h-4 text-teal-500 shrink-0 mt-0.5"></i>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            document.getElementById("res-weaknesses").innerHTML = weaknesses.slice(0, 4).map(item => `
+                <li class="flex items-start space-x-2.5">
+                    <i data-lucide="arrow-up-right" class="w-4 h-4 text-pink-500 shrink-0 mt-0.5"></i>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            // Tailored Learning Style Blueprint
+            const studyBadge = `${oceanPct.O >= 50 ? "Conceptual" : "Applied"} & ${oceanPct.E >= 50 ? "Collaborative" : "Deep-Focus"} Learner`;
+            document.getElementById("res-study-badge").textContent = studyBadge;
+
+            const learningCards = [
+                {
+                    icon: "map",
+                    title: "Note-Taking & Encoding",
+                    desc: oceanPct.O >= 50 
+                        ? "Use visual mind-maps and concept synthesis linking lecture themes to big-picture frameworks."
+                        : "Use structured Cornell notes, step-by-step worked examples, and concrete flashcards."
+                },
+                {
+                    icon: "users",
+                    title: "Ideal Study Environment",
+                    desc: oceanPct.E >= 50 
+                        ? "Teach concepts aloud in peer study pods or reserve whiteboards in collaborative campus hubs."
+                        : "Block 90-minute noise-canceled deep-work sprints in quiet library zones before group reviews."
+                },
+                {
+                    icon: "calendar-clock",
+                    title: "Exam & Project Pacing",
+                    desc: oceanPct.C >= 50 
+                        ? "Leverage your natural planning strength—just schedule mandatory offline recharge blocks."
+                        : "Use Pomodoro timers (25m focus / 5m break) and break large papers into mini-deadlines."
+                }
+            ];
+
+            document.getElementById("res-learning-grid").innerHTML = learningCards.map(c => `
+                <div class="p-4 rounded-2xl bg-canva-subtle border border-purple-100/80">
+                    <div class="w-9 h-9 rounded-xl bg-white text-purple-600 flex items-center justify-center shadow-xs mb-3">
+                        <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <h4 class="font-display font-bold text-sm text-gray-900 mb-1.5">${c.title}</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">${c.desc}</p>
+                </div>
+            `).join('');
+
+            // Career Recommendations
+            document.getElementById("res-careers-grid").innerHTML = profile.careers.map(job => `
+                <div class="p-5 rounded-2xl border border-gray-100 hover:border-purple-200 bg-gray-50/50 hover:bg-white transition-all flex items-start space-x-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-canva-gradient text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="briefcase" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-purple-600">${job.field}</span>
+                        <h4 class="font-display font-bold text-base text-gray-900 mt-0.5 mb-1">${job.role}</h4>
+                        <p class="text-xs text-gray-600 leading-relaxed">${job.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            // Switch Views
+            document.getElementById("quiz-view").classList.add("hidden");
+            document.getElementById("nav-progress-container").classList.add("hidden");
+            document.getElementById("results-view").classList.remove("hidden");
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // Return to Assessment View
+        function retakeTest() {
+            document.getElementById("results-view").classList.add("hidden");
+            document.getElementById("quiz-view").classList.remove("hidden");
+            document.getElementById("nav-progress-container").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function resetToTop() {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // Copy Summary using fallback execCommand for iframe compatibility
+        function copySummary() {
+            const title = document.getElementById("res-archetype-title").textContent;
+            const mbti = document.getElementById("res-mbti-badge").textContent;
+            const tagline = document.getElementById("res-archetype-tagline").textContent;
+            const textToCopy = `My UniPersona AI Result: ${title} (${mbti}) — ${tagline}`;
+
+            const tempInput = document.createElement("textarea");
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast("Personality summary copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
